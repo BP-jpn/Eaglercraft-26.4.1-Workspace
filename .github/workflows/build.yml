@@ -1,4 +1,4 @@
-name: Build client
+name: Build Eaglercraft 26.4.1 HTML client
 
 on:
   push:
@@ -6,29 +6,94 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest   # the linker needs ~16 GB RAM (public repositories get this)
+    runs-on: ubuntu-latest
     timeout-minutes: 240
-    steps:
-      - uses: actions/checkout@v4
+    env:
+      # The 26.4.1 Mojang dependencies require Java 25.
+      ORG_GRADLE_PROJECT_eaglerJavaRelease: '25'
+      # Memory limits for TeaVM analysis and linking on the GitHub runner.
+      EAGLER_FAST_ANALYSIS: '1'
+      EAGLER_SERVER_FAST_ANALYSIS: '1'
+      EAGLER_BUILD_CAP_MIB: '13312'
+      EAGLER_LINK_CAP_MIB: '13312'
+      EAGLER_LINK_HEAP_MIB: '11264'
+      EAGLER_SERVER_LINK_CAP_MIB: '13312'
+      EAGLER_SERVER_LINK_HEAP_MIB: '11264'
+      EAGLER_BUILD_XMX_MIB: '11264'
 
-      - uses: actions/setup-java@v4
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '25'
 
-      - uses: actions/setup-node@v4
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
+          cache: npm
 
       - name: Apply the Wurst patch (if it is not committed yet)
+        shell: bash
         run: |
           if [ -f wurst-26.4.patch ] && [ ! -d game/src/main/java/net/wurstclient ]; then
             git apply --whitespace=nowarn wurst-26.4.patch
           fi
-          test -d game/src/main/java/net/wurstclient || { echo "Wurst sources are missing: add wurst-26.4.patch to the repository root"; exit 1; }
+          test -d game/src/main/java/net/wurstclient || {
+            echo "Wurst sources are missing: add wurst-26.4.patch to the repository root"
+            exit 1
+          }
 
-      - name: Add swap
+      - name: Add swap space
         run: |
           sudo fallocate -l 8G /swap.wurst
           sudo chmod 600 /swap.wurst
           sudo mkswap /swap.wurst
+          sudo swapon /swap.wurst
+          free -h
+
+      - name: Install Node dependencies
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund || npm install --ignore-scripts --no-audit --no-fund
+          chmod +x gradlew wasm-toolchain/*.sh
+
+      - name: Compile Java sources
+        run: ./gradlew :game:compileJava --console=plain --no-daemon
+
+      - name: Provide audio archives
+        shell: bash
+        run: |
+          mkdir -p target_teavm/build/web target_teavm_wasm_gc/build/web
+          for name in sounds music; do
+            if [ -s "audio/${name}.epk" ]; then
+              cp "audio/${name}.epk" target_teavm/build/web/
+            else
+              echo "audio/${name}.epk not found; using silent ${name} archive"
+              cp "wasm-toolchain/silent-audio/${name}.epk" target_teavm/build/web/
+            fi
+          done
+          # The WASM-GC browser target also needs the sounds archive.
+          if [ -s audio/sounds.epk ]; then
+            cp audio/sounds.epk target_teavm_wasm_gc/build/web/sounds.epk
+          else
+            cp wasm-toolchain/silent-audio/sounds.epk target_teavm_wasm_gc/build/web/sounds.epk
+          fi
+
+      - name: Build standalone HTML client
+        run: |
+          mkdir -p dist
+          node wasm-toolchain/build-single-html.js --output dist/Wurst-Eaglercraft-26.4.1.html
+          test -s dist/Wurst-Eaglercraft-26.4.1.html
+          ls -lh dist/Wurst-Eaglercraft-26.4.1.html
+
+      - name: Upload downloadable HTML client
+        uses: actions/upload-artifact@v4
+        with:
+          name: Wurst-Eaglercraft-26.4.1-HTML
+          path: dist/Wurst-Eaglercraft-26.4.1.html
+          if-no-files-found: error
+          retention-days: 30

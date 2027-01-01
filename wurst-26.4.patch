@@ -12928,7 +12928,7 @@ index 00000000..37571bac
 +		
 +		// Color box
 +		extractor.fill(boxX, boxY, boxX + boxWidth, boxY + boxHeight,
-+			((color.getRed() << 16) | (color.getGreen() << 8) | color.getBlue()));
++			color.getRGB());
 +		
 +		for(Renderable drawable : renderables)
 +			drawable.extractRenderState(extractor);
@@ -12988,7 +12988,7 @@ index 00000000..37571bac
 +				&& y < paletteAsBufferedImage.getHeight())
 +			{
 +				int rgb = paletteAsBufferedImage.getPixel(x, y);
-+				Color color = new Color((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255);
++				Color color = new Color(rgb, true);
 +				
 +				// Set color if pixel has full alpha
 +				if(color.getAlpha() >= 255)
@@ -29153,7 +29153,7 @@ index 00000000..27393684
 +			Comparator.comparingInt(pos -> eyesPos.distManhattan(pos));
 +		
 +		getMatchingBlocksTask = forkJoinPool.submit(() -> coordinator
-+			.getMatches().map(ChunkSearcher.Result::pos)
++			.getMatches().parallel().map(ChunkSearcher.Result::pos)
 +			.sorted(comparator).limit(limit.getValueLog())
 +			.collect(Collectors.toCollection(HashSet::new)));
 +	}
@@ -30788,7 +30788,7 @@ index 00000000..0ed93f2a
 +			? BlockUtils::canBeClicked : pos -> BlockUtils.canBeClicked(pos)
 +				&& !BlockUtils.isUnbreakable(pos);
 +		area.remainingBlocks =
-+			(int)area.blocksList.stream().filter(pBreakable).count();
++			(int)area.blocksList.parallelStream().filter(pBreakable).count();
 +		
 +		if(area.remainingBlocks == 0)
 +		{
@@ -30798,7 +30798,7 @@ index 00000000..0ed93f2a
 +		
 +		if(pathFinder == null)
 +		{
-+			BlockPos closestBlock = area.blocksList.stream()
++			BlockPos closestBlock = area.blocksList.parallelStream()
 +				.filter(pBreakable).min(cNextTargetBlock).get();
 +			
 +			pathFinder = new ExcavatorPathFinder(closestBlock);
@@ -39716,7 +39716,7 @@ index 00000000..7ba89c4b
 +			Comparator.comparingInt(pos -> eyesPos.distManhattan(pos));
 +		
 +		getMatchingBlocksTask = forkJoinPool.submit(() -> coordinator
-+			.getMatches().map(ChunkSearcher.Result::pos)
++			.getMatches().parallel().map(ChunkSearcher.Result::pos)
 +			.sorted(comparator).limit(limit.getValueLog())
 +			.collect(Collectors.toCollection(HashSet::new)));
 +	}
@@ -52549,7 +52549,7 @@ index 00000000..cd9076bf
 +				activeButton = buttonData;
 +			}else
 +				alpha = 0.375F;
-+			float[] rgb = new float[]{buttonData.color.getRed() / 255F, buttonData.color.getGreen() / 255F, buttonData.color.getBlue() / 255F};
++			float[] rgb = buttonData.color.getColorComponents(null);
 +			
 +			// button
 +			drawBox(extractor, x1, y1, x2, y2,
@@ -52650,7 +52650,7 @@ index 00000000..cd9076bf
 +		{
 +			super(x, y, width, height);
 +			this.buttonText = buttonText;
-+			this.color = new Color((color >> 16) & 255, (color >> 8) & 255, color & 255);
++			this.color = new Color(color);
 +		}
 +		
 +		public abstract void press();
@@ -58250,7 +58250,7 @@ index 00000000..66188dd9
 +	{
 +		super(name, description);
 +		
-+		Arrays.stream(blocks).map(BlockUtils::getBlockFromNameOrID)
++		Arrays.stream(blocks).parallel().map(BlockUtils::getBlockFromNameOrID)
 +			.filter(Objects::nonNull).map(BlockUtils::getName).distinct()
 +			.sorted().forEachOrdered(s -> blockNames.add(s));
 +		defaultNames = blockNames.toArray(new String[0]);
@@ -58777,7 +58777,7 @@ index 00000000..29443ab1
 +			}
 +			
 +			// otherwise, load the offers in the JSON array
-+			JsonUtils.getAsArray(json).getAllObjects().stream()
++			JsonUtils.getAsArray(json).getAllObjects().parallelStream()
 +				.map(this::loadOffer).filter(Objects::nonNull)
 +				.filter(BookOffer::isMostlyValid).distinct().sorted()
 +				.forEachOrdered(offers::add);
@@ -59209,12 +59209,12 @@ index 00000000..9bd6b53f
 +	
 +	public int getColorI()
 +	{
-+		return ((color.getRed() << 16) | (color.getGreen() << 8) | color.getBlue()) | 0xFF000000;
++		return color.getRGB() | 0xFF000000;
 +	}
 +	
 +	public int getColorI(int alpha)
 +	{
-+		return ((color.getRed() << 16) | (color.getGreen() << 8) | color.getBlue()) & 0x00FFFFFF | alpha << 24;
++		return color.getRGB() & 0x00FFFFFF | alpha << 24;
 +	}
 +	
 +	public int getColorI(float alpha)
@@ -60269,7 +60269,7 @@ index 00000000..c35864ce
 +	{
 +		super(name, description);
 +		
-+		Arrays.stream(items)
++		Arrays.stream(items).parallel()
 +			.map(s -> BuiltInRegistries.ITEM.getValue(Identifier.parse(s)))
 +			.filter(Objects::nonNull)
 +			.map(i -> BuiltInRegistries.ITEM.getKey(i).toString()).distinct()
@@ -60336,7 +60336,7 @@ index 00000000..c35864ce
 +			}
 +			
 +			// otherwise, load the items in the JSON array
-+			JsonUtils.getAsArray(json).getAllStrings().stream()
++			JsonUtils.getAsArray(json).getAllStrings().parallelStream()
 +				.map(s -> BuiltInRegistries.ITEM.getValue(Identifier.parse(s)))
 +				.filter(Objects::nonNull)
 +				.map(i -> BuiltInRegistries.ITEM.getKey(i).toString())
@@ -65407,14 +65407,14 @@ index 00000000..1059020c
 +	
 +	public static ArrayList<int[]> compile(HashSet<BlockPos> blocks)
 +	{
-+		return blocks.stream().flatMap(pos -> getVertices(pos, blocks))
++		return blocks.parallelStream().flatMap(pos -> getVertices(pos, blocks))
 +			.collect(Collectors.toCollection(ArrayList::new));
 +	}
 +	
 +	public static ArrayList<int[]> compile(HashSet<BlockPos> blocks,
 +		RegionPos region)
 +	{
-+		return blocks.stream().flatMap(pos -> getVertices(pos, blocks))
++		return blocks.parallelStream().flatMap(pos -> getVertices(pos, blocks))
 +			.map(v -> applyRegionOffset(v, region))
 +			.collect(Collectors.toCollection(ArrayList::new));
 +	}
@@ -65766,7 +65766,7 @@ index 00000000..7b925d25
 +	
 +	public static String toHex(Color color)
 +	{
-+		return String.format("#%06X", ((color.getRed() << 16) | (color.getGreen() << 8) | color.getBlue()) & 0x00FFFFFF);
++		return String.format("#%06X", color.getRGB() & 0x00FFFFFF);
 +	}
 +	
 +	public static Color parseHex(String s) throws JsonException

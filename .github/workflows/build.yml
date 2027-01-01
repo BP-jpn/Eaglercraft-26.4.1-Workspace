@@ -1,0 +1,65 @@
+name: Build client
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest   # the linker needs ~16 GB RAM (public repositories get this)
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Apply the Wurst patch (if it is not committed yet)
+        run: |
+          if [ -f wurst-26.4.patch ] && [ ! -d game/src/main/java/net/wurstclient ]; then
+            git apply --whitespace=nowarn wurst-26.4.patch
+          fi
+          test -d game/src/main/java/net/wurstclient || { echo "Wurst sources are missing: add wurst-26.4.patch to the repository root"; exit 1; }
+
+      - name: Add swap
+        run: |
+          sudo fallocate -l 8G /swap.wurst
+          sudo chmod 600 /swap.wurst
+          sudo mkswap /swap.wurst
+          sudo swapon /swap.wurst
+          free -h
+
+      - name: Install build tools
+        run: |
+          npm ci || npm install
+          chmod +x gradlew wasm-toolchain/*.sh
+
+      - name: Compile check (fails fast on Java errors)
+        run: ./gradlew :game:compileJava --console=plain --no-daemon
+
+      - name: Provide audio archives
+        run: |
+          mkdir -p target_teavm/build/web
+          for name in sounds music; do
+            if [ -f audio/$name.epk ]; then
+              cp audio/$name.epk target_teavm/build/web/
+            else
+              echo "audio/$name.epk not found: this build will have no $name"
+              cp wasm-toolchain/silent-audio/$name.epk target_teavm/build/web/
+            fi
+          done
+
+      - name: Build the single HTML file
+        run: node wasm-toolchain/build-single-html.js --output dist/Wurst-Eaglercraft-26.4.1.html
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wurst-eaglercraft-26.4.1
+          path: dist/Wurst-Eaglercraft-26.4.1.html
+          if-no-files-found: error

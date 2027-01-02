@@ -394,7 +394,7 @@ index e3ce5bac..3c19ea21 100644
     protected final Font font;
     private static final long NARRATE_SUPPRESS_AFTER_INIT_TIME = TimeUnit.SECONDS.toMillis(2L);
 diff --git a/game/src/main/java/net/minecraft/client/gui/screens/TitleScreen.java b/game/src/main/java/net/minecraft/client/gui/screens/TitleScreen.java
-index 772f70ca..0e8f212d 100644
+index 772f70ca..f6dbb716 100644
 --- a/game/src/main/java/net/minecraft/client/gui/screens/TitleScreen.java
 +++ b/game/src/main/java/net/minecraft/client/gui/screens/TitleScreen.java
 @@ -49,7 +49,7 @@ public class TitleScreen extends Screen {
@@ -416,6 +416,21 @@ index 772f70ca..0e8f212d 100644
        boolean eaglerHosted = net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive();
        if (eaglerHosted) {
           this.addRenderableWidget(
+@@ -365,7 +368,13 @@ public class TitleScreen extends Screen {
+ 
+       this.extractPanorama(graphics);
+       super.extractRenderState(graphics);
+-      this.logoRenderer.extractRenderState(graphics, this.width, this.logoRenderer.keepLogoThroughFade() ? 1.0F : widgetFade);
++      if (net.wurstclient.WurstClient.INSTANCE.isEnabled()) {
++         graphics.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED,
++            net.minecraft.resources.Identifier.fromNamespaceAndPath("wurst", "wurst_128.png"),
++            this.width / 2 - 128, 24, 0.0F, 0.0F, 256, 64, 256, 64);
++      } else {
++         this.logoRenderer.extractRenderState(graphics, this.width, this.logoRenderer.keepLogoThroughFade() ? 1.0F : widgetFade);
++      }
+       if (this.splash != null && !this.minecraft.options.hideSplashTexts().get()) {
+          this.splash.extractRenderState(graphics, this.width, this.font, widgetFade);
+       }
 diff --git a/game/src/main/java/net/minecraft/client/gui/screens/achievement/StatsScreen.java b/game/src/main/java/net/minecraft/client/gui/screens/achievement/StatsScreen.java
 index aed3a215..827b36b1 100644
 --- a/game/src/main/java/net/minecraft/client/gui/screens/achievement/StatsScreen.java
@@ -1887,7 +1902,7 @@ index 00000000..3b408d78
 +}
 diff --git a/game/src/main/java/net/wurstclient/TooManyHaxFile.java b/game/src/main/java/net/wurstclient/TooManyHaxFile.java
 new file mode 100644
-index 00000000..5ee6f861
+index 00000000..2c1dbcb7
 --- /dev/null
 +++ b/game/src/main/java/net/wurstclient/TooManyHaxFile.java
 @@ -0,0 +1,114 @@
@@ -1992,7 +2007,7 @@ index 00000000..5ee6f861
 +			throw new IllegalArgumentException();
 +		
 +		JsonArray json = createJson();
-+		Files.createDirectories(profilePath.getParent());
++		net.wurstclient.util.Dirs.create(profilePath.getParent());
 +		JsonUtils.toJson(json, profilePath);
 +	}
 +	
@@ -2007,7 +2022,7 @@ index 00000000..5ee6f861
 +}
 diff --git a/game/src/main/java/net/wurstclient/WurstClient.java b/game/src/main/java/net/wurstclient/WurstClient.java
 new file mode 100644
-index 00000000..55cd02fe
+index 00000000..495bb942
 --- /dev/null
 +++ b/game/src/main/java/net/wurstclient/WurstClient.java
 @@ -0,0 +1,310 @@
@@ -2156,7 +2171,7 @@ index 00000000..55cd02fe
 +		
 +		try
 +		{
-+			Files.createDirectories(wurstFolder);
++			net.wurstclient.util.Dirs.create(wurstFolder);
 +			
 +		}catch(IOException e)
 +		{
@@ -4987,7 +5002,7 @@ index 00000000..3e625610
 +}
 diff --git a/game/src/main/java/net/wurstclient/altmanager/Encryption.java b/game/src/main/java/net/wurstclient/altmanager/Encryption.java
 new file mode 100644
-index 00000000..68858bf2
+index 00000000..42c06ad4
 --- /dev/null
 +++ b/game/src/main/java/net/wurstclient/altmanager/Encryption.java
 @@ -0,0 +1,89 @@
@@ -5071,7 +5086,7 @@ index 00000000..68858bf2
 +	
 +	public void saveEncryptedFile(Path path, String content) throws IOException
 +	{
-+		Files.createDirectories(path.getParent());
++		net.wurstclient.util.Dirs.create(path.getParent());
 +		Files.write(path, content.getBytes(StandardCharsets.UTF_8));
 +	}
 +	
@@ -6287,7 +6302,7 @@ index 00000000..a523a9ae
 +}
 diff --git a/game/src/main/java/net/wurstclient/altmanager/screens/AltEditorScreen.java b/game/src/main/java/net/wurstclient/altmanager/screens/AltEditorScreen.java
 new file mode 100644
-index 00000000..3d6a3a0b
+index 00000000..fd1166e8
 --- /dev/null
 +++ b/game/src/main/java/net/wurstclient/altmanager/screens/AltEditorScreen.java
 @@ -0,0 +1,275 @@
@@ -6404,7 +6419,7 @@ index 00000000..3d6a3a0b
 +	{
 +		try
 +		{
-+			Files.createDirectories(skinFolder);
++			net.wurstclient.util.Dirs.create(skinFolder);
 +			
 +		}catch(IOException e)
 +		{
@@ -6568,10 +6583,10 @@ index 00000000..3d6a3a0b
 +}
 diff --git a/game/src/main/java/net/wurstclient/altmanager/screens/AltManagerScreen.java b/game/src/main/java/net/wurstclient/altmanager/screens/AltManagerScreen.java
 new file mode 100644
-index 00000000..1526f606
+index 00000000..095ed2af
 --- /dev/null
 +++ b/game/src/main/java/net/wurstclient/altmanager/screens/AltManagerScreen.java
-@@ -0,0 +1,650 @@
+@@ -0,0 +1,655 @@
 +/*
 + * Copyright (c) 2014-2026 Wurst-Imperium and contributors.
 + *
@@ -6664,34 +6679,6 @@ index 00000000..1526f606
 +		addWidget(listGui);
 +		
 +		WurstClient wurst = WurstClient.INSTANCE;
-+		
-+		Exception folderException = altManager.getFolderException();
-+		if(folderException != null && shouldAsk)
-+		{
-+			Component title = Component.literal(
-+				wurst.translate("gui.wurst.altmanager.folder_error.title"));
-+			Component message = Component.literal(wurst.translate(
-+				"gui.wurst.altmanager.folder_error.message", folderException));
-+			Component buttonText = Component.translatable("gui.done");
-+			
-+			// This just sets shouldAsk to false and closes the message.
-+			Runnable action = () -> confirmGenerate(false);
-+			
-+			AlertScreen screen =
-+				new AlertScreen(action, title, message, buttonText, false);
-+			minecraft.gui.setScreen(screen);
-+			
-+		}else if(altManager.getList().isEmpty() && shouldAsk)
-+		{
-+			Component title = Component
-+				.literal(wurst.translate("gui.wurst.altmanager.empty.title"));
-+			Component message = Component
-+				.literal(wurst.translate("gui.wurst.altmanager.empty.message"));
-+			BooleanConsumer callback = this::confirmGenerate;
-+			
-+			ConfirmScreen screen = new ConfirmScreen(callback, title, message);
-+			minecraft.gui.setScreen(screen);
-+		}
 +		
 +		addRenderableWidget(useButton =
 +			Button.builder(Component.literal("Login"), b -> pressLogin())
@@ -6840,7 +6827,40 @@ index 00000000..1526f606
 +	@Override
 +	public void tick()
 +	{
++		showStartupPopup();
 +		pollImport();
++	}
++	
++	private void showStartupPopup()
++	{
++		WurstClient wurst = WurstClient.INSTANCE;
++		Exception folderException = altManager.getFolderException();
++		if(folderException != null && shouldAsk)
++		{
++			Component title = Component.literal(
++				wurst.translate("gui.wurst.altmanager.folder_error.title"));
++			Component message = Component.literal(wurst.translate(
++				"gui.wurst.altmanager.folder_error.message", folderException));
++			Component buttonText = Component.translatable("gui.done");
++			
++			// This just sets shouldAsk to false and closes the message.
++			Runnable action = () -> confirmGenerate(false);
++			
++			AlertScreen screen =
++				new AlertScreen(action, title, message, buttonText, false);
++			minecraft.gui.setScreen(screen);
++			
++		}else if(altManager.getList().isEmpty() && shouldAsk)
++		{
++			Component title = Component
++				.literal(wurst.translate("gui.wurst.altmanager.empty.title"));
++			Component message = Component
++				.literal(wurst.translate("gui.wurst.altmanager.empty.message"));
++			BooleanConsumer callback = this::confirmGenerate;
++			
++			ConfirmScreen screen = new ConfirmScreen(callback, title, message);
++			minecraft.gui.setScreen(screen);
++		}
 +	}
 +	
 +	private void pressImportAlts()
@@ -21255,7 +21275,7 @@ index 00000000..c4cee4ec
 +}
 diff --git a/game/src/main/java/net/wurstclient/hack/EnabledHacksFile.java b/game/src/main/java/net/wurstclient/hack/EnabledHacksFile.java
 new file mode 100644
-index 00000000..a44209c9
+index 00000000..9d74179d
 --- /dev/null
 +++ b/game/src/main/java/net/wurstclient/hack/EnabledHacksFile.java
 @@ -0,0 +1,127 @@
@@ -21371,7 +21391,7 @@ index 00000000..a44209c9
 +			throw new IllegalArgumentException();
 +		
 +		JsonArray json = createJson(hax);
-+		Files.createDirectories(profilePath.getParent());
++		net.wurstclient.util.Dirs.create(profilePath.getParent());
 +		JsonUtils.toJson(json, profilePath);
 +	}
 +	
@@ -51794,7 +51814,7 @@ index 00000000..74780ec5
 +}
 diff --git a/game/src/main/java/net/wurstclient/keybinds/KeybindsFile.java b/game/src/main/java/net/wurstclient/keybinds/KeybindsFile.java
 new file mode 100644
-index 00000000..98e6bd1a
+index 00000000..1361005d
 --- /dev/null
 +++ b/game/src/main/java/net/wurstclient/keybinds/KeybindsFile.java
 @@ -0,0 +1,134 @@
@@ -51918,7 +51938,7 @@ index 00000000..98e6bd1a
 +			throw new IllegalArgumentException();
 +		
 +		JsonObject json = createJson(list);
-+		Files.createDirectories(profilePath.getParent());
++		net.wurstclient.util.Dirs.create(profilePath.getParent());
 +		JsonUtils.toJson(json, profilePath);
 +	}
 +	
@@ -59946,7 +59966,7 @@ index 00000000..35a4a7f0
 +}
 diff --git a/game/src/main/java/net/wurstclient/settings/FileSetting.java b/game/src/main/java/net/wurstclient/settings/FileSetting.java
 new file mode 100644
-index 00000000..cea5bb13
+index 00000000..5e140f1a
 --- /dev/null
 +++ b/game/src/main/java/net/wurstclient/settings/FileSetting.java
 @@ -0,0 +1,201 @@
@@ -60052,7 +60072,7 @@ index 00000000..cea5bb13
 +	{
 +		try
 +		{
-+			Files.createDirectories(folder);
++			net.wurstclient.util.Dirs.create(folder);
 +			
 +		}catch(IOException e)
 +		{
@@ -60968,7 +60988,7 @@ index 00000000..83321101
 +}
 diff --git a/game/src/main/java/net/wurstclient/settings/SettingsFile.java b/game/src/main/java/net/wurstclient/settings/SettingsFile.java
 new file mode 100644
-index 00000000..860fd3d7
+index 00000000..93dcae3b
 --- /dev/null
 +++ b/game/src/main/java/net/wurstclient/settings/SettingsFile.java
 @@ -0,0 +1,177 @@
@@ -61128,7 +61148,7 @@ index 00000000..860fd3d7
 +			throw new IllegalArgumentException();
 +		
 +		JsonObject json = createJson();
-+		Files.createDirectories(profilePath.getParent());
++		net.wurstclient.util.Dirs.create(profilePath.getParent());
 +		JsonUtils.toJson(json, profilePath);
 +	}
 +	
@@ -66304,6 +66324,38 @@ index 00000000..a1a6286b
 +		json.add("blocks", blocks);
 +		
 +		return json;
++	}
++}
+diff --git a/game/src/main/java/net/wurstclient/util/Dirs.java b/game/src/main/java/net/wurstclient/util/Dirs.java
+new file mode 100644
+index 00000000..842cfd36
+--- /dev/null
++++ b/game/src/main/java/net/wurstclient/util/Dirs.java
+@@ -0,0 +1,26 @@
++package net.wurstclient.util;
++
++import java.io.IOException;
++import java.nio.file.FileAlreadyExistsException;
++import java.nio.file.Files;
++import java.nio.file.Path;
++
++public final class Dirs
++{
++	/** Files.createDirectories() that also works in the browser build. */
++	public static void create(Path dir) throws IOException
++	{
++		if(Files.isDirectory(dir))
++			return;
++		
++		try
++		{
++			Files.createDirectories(dir);
++			
++		}catch(FileAlreadyExistsException e)
++		{
++			if(!Files.isDirectory(dir))
++				throw e;
++		}
 +	}
 +}
 diff --git a/game/src/main/java/net/wurstclient/util/EasyVertexBuffer.java b/game/src/main/java/net/wurstclient/util/EasyVertexBuffer.java
